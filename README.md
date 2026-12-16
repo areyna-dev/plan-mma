@@ -1,5 +1,7 @@
 # Mi Plan MMA
 
+**Abrir la app:** https://areyna-dev.github.io/plan-mma/
+
 App web instalable (PWA) para seguir el plan de recomposición y cardio para MMA del 16 de diciembre de 2026 al 14 de marzo de 2027. Funciona sin internet, en español, pensada para iPhone y también usable en la PC.
 
 Tus datos (peso, cintura, sueño, cargas, dolor del pie, casillas marcadas) **viven solo en tu dispositivo** (localStorage). No hay servidor ni cuenta. Para pasarlos entre la PC y el iPhone, o para tener copia, usa **Ajustes → Exportar / Importar**. La app te recuerda hacer una copia cada semana.
