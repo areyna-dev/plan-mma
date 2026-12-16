@@ -1,61 +1,76 @@
-# Mi Semana MMA + Fuerza
+# Mi Plan MMA
 
-App local para planificar la semana de MMA + fuerza (programa de 12 semanas). Todo en español, sin internet ni servidor.
+App web instalable (PWA) para seguir el plan de recomposición y cardio para MMA del 16 de diciembre de 2026 al 14 de marzo de 2027. Funciona sin internet, en español, pensada para iPhone y también usable en la PC.
 
-Especificación vigente: **`plan-app-mma3.md`**. Respecto al plan original cambia Express A (intervalos + lucha), Express B (aeróbico + grappling técnico), se añaden los temporizadores de sprints y de rounds, las notas de las sesiones express y del tatami, y el enfoque grappling pasa a ≈15 %.
+Tus datos (peso, cintura, sueño, cargas, dolor del pie, casillas marcadas) **viven solo en tu dispositivo** (localStorage). No hay servidor ni cuenta. Para pasarlos entre la PC y el iPhone, o para tener copia, usa **Ajustes → Exportar / Importar**. La app te recuerda hacer una copia cada semana.
 
-Novedades del plan 3 (solo Express B): selector **Carrera / Soga / Saco** que cambia el bloque aeróbico y su temporizador, nuevo flujo de grappling técnico (sin cambio de cadera) y botones **"¿Cómo se hace?"** junto a cada movimiento.
+## Pantallas
 
-## Cómo abrirla
+| Pantalla | Qué hace |
+| --- | --- |
+| Hoy | La sesión del día con casillas por serie, descanso automático al marcar una serie, "Dormí menos de 6 h", movilidad, cuello y recordatorios. |
+| Semana | Eliges tus clases de mañana y noche; la app arma la semana con las reglas fijas, da 2 alternativas y avisa si alguna regla no se puede cumplir. |
+| Plan | Línea de tiempo de las fases, hitos y progresión por semana. |
+| Pie | Etapa del pie (1–4), prueba de 5 minutos, registro de dolor con sugerencia de subir o bajar etapa, escalera de patadas. |
+| Movilidad | Rutinas guiadas con temporizador y "¿Cómo se hace?". |
+| Cuello | Etapas A y B con temporizador guiado y reglas de seguridad. |
+| Cardio | Intervalos de la semana con temporizador, modalidad según el pie, zonas. |
+| Comida | Calorías y macros con tu peso promedio, ajuste semanal de ±150 kcal. |
+| Progreso | Peso, cintura, sueño, gráfico, promedios semanales, cargas con sugerencia, pruebas y fotos. |
+| Recuperación | Prioridades, señales de descarga (botón "Hacer descarga esta semana") y señales para ir al médico. |
+| Fuentes | Estudios en los que se apoya el plan. |
+| Ajustes | Mantenimiento, hora de dormir, clases por defecto, semana manual, exportar/importar, reiniciar. |
 
-Haz doble clic en **`index.html`**. Se abre en cualquier navegador (Chrome, Edge, Firefox). No hace falta instalar nada.
+## Abrir en local
 
-Los datos (días de MMA, fecha de inicio, peso, casillas, opciones y registro de peso) se guardan en el navegador (`localStorage`). Si cambias de navegador o de equipo, usa **Ajustes → Exportar / Importar datos (JSON)**.
+Necesitas [Node.js](https://nodejs.org) 18 o más reciente.
 
-## Tests
-
-Con Node instalado:
-
+```bash
+npm start            # sirve la app en http://localhost:8080
+npm test             # corre los tests (node --test)
 ```
-node tests.js
-```
 
-`tests.js` carga el bloque de datos y el de lógica directamente desde `index.html`, así la app sigue siendo un solo archivo y los tests prueban el mismo código. Cubre los dos casos de la especificación, las 10 combinaciones de 2 días de MMA entre lunes y viernes, todas las combinaciones de 0–6 días, las fases (semanas 1, 4, 6, 8, 10 y 12), la versión de 40 min, la descarga por sobrecarga, el rack, la progresión de toallas, el selector y los temporizadores de Express B, los "¿Cómo se hace?", la proteína y el guardado.
+También puedes abrir `index.html` con doble clic, pero así no funcionan el modo sin conexión ni la instalación: para eso hace falta servirla por http.
+
+Para probar en el iPhone dentro de tu red de casa: `node tools/serve.js 8080 --lan` y abre `http://IP-de-tu-PC:8080` en Safari. El modo sin conexión y la instalación completa solo funcionan por https, es decir, en la versión publicada.
+
+## Publicar cambios
+
+La app se publica con GitHub Pages desde la rama `main`, carpeta raíz.
+
+1. Haz tus cambios y corre `npm test`.
+2. **Sube el número de versión** en `sw.js` (por ejemplo `const VERSION = '2.0.1'`). Si no lo cambias, los teléfonos que ya la tienen instalada seguirán usando la copia guardada.
+3. `git add -A && git commit -m "Lo que cambiaste" && git push`
+
+Cada push a `main` actualiza la app en 1–2 minutos. Al abrirla, el iPhone muestra **"Hay una versión nueva, toca para actualizar"**; al tocar, se recarga con la versión nueva. Tus datos no se tocan.
+
+## Instalar en el iPhone
+
+1. Abre la dirección publicada en **Safari** (tiene que ser Safari).
+2. Toca el botón **Compartir** (el cuadrado con la flecha hacia arriba).
+3. Baja y toca **"Agregar a pantalla de inicio"**, luego **Agregar**.
+4. Abre **Plan MMA** desde el icono. Se abre a pantalla completa y funciona sin internet desde la primera vez que cargó.
+
+Notas para iPhone:
+- El sonido del temporizador se activa con tu primer toque; sube el volumen y quita el modo silencio si no lo oyes.
+- iOS no permite vibración desde la web, así que los avisos son solo sonoros y visuales.
+- La pantalla se mantiene encendida durante el temporizador si tu iOS lo permite (16.4 o más reciente).
+- Si borras la app de la pantalla de inicio, iOS borra también sus datos. Exporta antes.
 
 ## Estructura
 
-`index.html` tiene tres bloques `<script>`:
+```
+index.html            estructura y meta etiquetas de iOS
+styles.css            diseño (claro y oscuro automáticos)
+app.js                interfaz, temporizador, exportar/importar, service worker
+logic.js              lógica pura: fechas, fases, planificador semanal, pie, comida
+data/plan.js          todo el contenido del plan
+sw.js                 caché sin conexión y aviso de versión nueva
+manifest.webmanifest  datos para instalar la app
+icons/                iconos (180, 192, 512 y maskable)
+tests/                tests con node --test
+tools/serve.js        servidor local
+v1/                   la app anterior (un solo archivo), como referencia
+```
 
-- `app-data`: el objeto `CONTENT` con todo el contenido (sesiones, ejercicios, fases, textos y fuentes).
-- `app-logic`: funciones puras sin DOM (programador de semana, fases, prescripciones, fechas y estado).
-- `app-ui`: la interfaz.
-
-No se ha empaquetado con Electron ni con Tauri: el HTML suelto ya cumple el requisito.
-
-## Decisiones tomadas donde el plan era ambiguo
-
-1. **Desempate extra en el programador.** Con MMA martes y viernes, cinco soluciones válidas empatan exactamente en todas las preferencias (incluida "fuerza el sábado"). Cambiar los pesos no basta para separarlas. Por eso, si sigue el empate, se prefiere **EXB justo después de INF** (día suave tras piernas). Después se usa un orden fijo para que el resultado sea siempre el mismo. Con esto los dos casos de la tabla salen exactos y sin empate. Los pesos del plan (+2, +1, +1, −1) no se han cambiado.
-2. **"Par MMA/sesión de fuerza separado al menos un día"** se interpreta como "no en días contiguos" (al menos un día entre ambos).
-3. **Relajación de reglas.** Primero se intenta cumplir todo. Si no se puede, se permite incumplir la regla 4, y si sigue sin haber solución, también la 3. Entre las semanas válidas se elige la que incumple menos. Con MMA miércoles y jueves no existe ninguna semana que cumpla la regla 4, así que la app la relaja y lo avisa.
-4. **3 o más días de MMA.** Se colocan tantas sesiones como días libres haya, en orden de prioridad (INF, SUP, EXA, EXB), relajando reglas si hace falta, y se avisa de las sesiones que no caben. Solo se quitan más sesiones si ni así hay solución.
-5. **Accesorios según la fase.** Las series vienen de la fase. Las repeticiones también (6–10 en semanas 5–7 y 6–8 en semanas 9–11), pero solo en los ejercicios que se miden en repeticiones. Los de tiempo o distancia (toallas, paseo del granjero), los golpes al saco (B2), el core (F) y las dominadas con toalla mantienen su medida. En semanas 1–3 y en las de descarga se usa el rango propio de cada ejercicio, como dice el plan.
-6. **A1 en las tablas de sesión.** La tabla genérica dice 4 × 3–5 y RIR 2, pero en la vista de semana se muestra siempre lo que toca en la fase (por ejemplo 4 × 6–8, RIR 2–3).
-7. **Versión de 40 min.** "3 series" significa como máximo 3: si la fase ya tiene menos (por ejemplo 2–3), no se sube. El interruptor solo aparece en tren superior e inferior y se guarda por día de la semana.
-8. **"Me siento sobrecargado".** A1 pasa a 3 series, los accesorios a 2 y los sprints bajan un 40 % (redondeado: 8 → 5, 10 → 6). A2 se limita a 3 series para que siga emparejado con A1, porque el plan no lo menciona. En la semana 12 la prueba de 3RM no cambia. Se desactiva sola al empezar la semana siguiente.
-9. **Rack de sentadilla.** En la semana 12 se mantiene el peso muerto, porque la prueba de 3RM es de peso muerto.
-10. **Cambio de semana.** Las casillas, los interruptores de 40 min, la descarga y la alternativa elegida se reinician cada lunes. Los días de MMA se conservan como punto de partida y la app muestra un aviso para revisarlos.
-11. **Programa terminado (más de 12 semanas).** Aparece el aviso del plan con un botón para reiniciar (la semana 1 empieza el lunes de la semana actual). Mientras tanto se muestra la semana 12. Si la fecha de inicio es futura, se muestra la semana 1.
-12. **Ver alternativas.** Muestra las 3 siguientes mejores soluciones válidas y deja usar una de ellas para esta semana.
-13. **Temporizador de movilidad.** Da 5 s para colocarse antes de cada estiramiento. La rotación en cuadrupedia (8 repeticiones por lado) espera a que pulses "Hecho, siguiente".
-14. **Temporizadores de Express A.** Aparecen como un panel fijo abajo, que sigue visible aunque cambies de pestaña. Antes de empezar hay 5 s para prepararse. Suenan dos tonos agudos al empezar a trabajar, uno grave al empezar el descanso y "3, 2, 1" antes de cada trabajo. Si el navegador lo permite, la pantalla no se apaga mientras corren. No hay descanso tras el último round ni tras el último sprint.
-15. **Round 2 en semanas 9–11.** Es "6 × (entrada explosiva + sprawl inmediato) con 20 s de descanso". El plan no da la duración de cada repetición, así que el temporizador le reserva el mismo bloque de 2 min que a los demás rounds y muestra la consigna en pantalla.
-16. **Sprints en la semana 12 ("Libre").** El temporizador pide cuántos sprints de 15 s quieres hacer (6 por defecto). Con "Me siento sobrecargado", el temporizador también aplica el −40 %.
-17. **Entradas de derribo en semanas 9–11.** El texto del bloque muestra 5 × 3 en lugar de 4 × 4 y, debajo, la nota del plan "5 × 3 por lado a máxima explosividad".
-18. **Nota del tatami.** Se muestra en Express A, Express B, tren inferior (donde están el peso muerto, la búlgara, el paseo del granjero y los saltos A2) y en la pestaña Grappling.
-19. **Etiqueta "Grappling".** Siguiendo la nueva tabla: en Express A van el calentamiento en tatami, las entradas de derribo y los rounds de lucha; en Express B, el grappling técnico. El puente de cuello ya no aparece en la tabla, así que ya no lleva la etiqueta.
-20. **Tabla de grappling.** Tren inferior dice "Extensión de cadera (C)", tal cual el plan, aunque en la sesión el ejercicio C se sigue llamando "Hip thrust con barra (espalda en banca)".
-21. **Tipografía.** Para no depender de internet se usan fuentes del sistema: Bahnschrift (incluida en Windows) para títulos y Segoe UI para el texto.
-22. **Selector Carrera / Soga / Saco.** Está dentro del bloque 1 de Express B y se guarda por día, como el interruptor de 40 min (se reinicia cada lunes y por defecto es Carrera). Si eliges Soga o Saco, la tarjeta del día lo indica, por ejemplo "Express B (Soga)".
-23. **Temporizador del bloque aeróbico.** Carrera: un solo bloque de 18–20 min (20 por defecto). Soga: 6–8 bloques de 2 min con 30 s de descanso (8 por defecto, unos 19,5 min). Saco: rounds de 2 min con 1 min de descanso; el plan no dice cuántos, así que se proponen 7 (unos 20 min, igual que la carrera) y se puede elegir entre 1 y 10. Usa el mismo panel fijo y los mismos sonidos que los temporizadores de Express A.
-24. **"No incluir el cambio de cadera".** Es una instrucción para la app, no un texto a mostrar: el cambio de cadera se ha quitado del flujo libre y no aparece en ningún sitio.
-25. **"¿Cómo se hace?".** Cada línea del grappling técnico tiene su botón. En la línea del flujo libre hay un botón por movimiento (puente, escape de cadera, paso a cuatro apoyos, sit-out, levantada y sprawl). Las 8 explicaciones también están juntas en la pestaña Grappling. No salen al imprimir.
+Las decisiones tomadas y el contenido provisional están en [DECISIONES.md](DECISIONES.md).

@@ -512,6 +512,7 @@
   function liftSuggestion(liftId, entry, ctx) {
     const lift = PLAN.lifts.find(l => l.id === liftId);
     if (!lift || !entry) return null;
+    if (ctx && ctx.deload) return { up: 0, text: 'Semana de descarga: mantén la carga.' };
     const row = PLAN.sessions[lift.session].rows.find(r => r.id === lift.row);
     const p = prescribe(row, Object.assign({ phase: phaseForWeek(0) }, ctx));
     const top = topOfRange(p.reps);
