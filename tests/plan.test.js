@@ -45,10 +45,12 @@ test('Intervalos según la semana y el pie', () => {
   assert.deepEqual([iv(1, 3).n, iv(1, 3).min], [4, 4]);
   assert.deepEqual([iv(4, 3).n, iv(4, 3).min], [3, 4]);
   assert.deepEqual([iv(5, 3).min, iv(6, 3).min, iv(7, 3).min], [5, 6, 6]);
-  assert.equal(iv(9, 3).modality, 'Rounds en el saco a ritmo de pelea');
-  assert.equal(iv(2, 1).modality, 'Golpes al saco');
+  assert.equal(iv(9, 3).modality, 'Rounds al saco a ritmo de pelea sostenido');
+  assert.equal(iv(2, 1).modality, 'Golpes al saco de pie, sin patadas');
+  assert.equal(iv(2, 3).modality, 'Cuerda o golpes al saco (sin intervalos de carrera todavía)');
+  assert.ok(iv(11, 4).free, 'semana 11: intervalos libres');
   assert.ok(iv(2, 3, { lowSleep: true }).none, 'dormí menos de 6 h: sin intervalos');
-  assert.deepEqual([iv(6, 3, { deload: true }).n, iv(6, 3, { deload: true }).min], [3, 4]);
+  assert.deepEqual([iv(6, 3, { deload: true }).n, iv(6, 3, { deload: true }).min], [3, 6], 'descarga adelantada: un intervalo menos');
 });
 
 test('Temporizador de intervalos: 10 min, N bloques con 3 min de recuperación y 5 min', () => {
@@ -67,6 +69,20 @@ test('Reentrada: 3 series por ejercicio, RIR 3', () => {
   const a = L.buildWeights('A', ctx(0));
   assert.ok(a.rows.every(r => r.sets === 3));
   assert.equal(row(a, 'A1').rir, 'RIR 3');
+  assert.equal(row(a, 'A2').name, 'Flexiones normales, bajando en 3 s', 'reentrada: flexiones normales');
+  assert.equal(row(L.buildWeights('A', ctx(1)), 'A2').name, 'Flexiones pliométricas (las manos despegan)');
+});
+
+test('Pesas A con press landmine y B con rotación landmine, como en el plan', () => {
+  const a = L.buildWeights('A', ctx(2));
+  assert.deepEqual(a.rows.map(r => r.id), ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D1', 'D2', 'E']);
+  assert.equal(row(a, 'C1').name, 'Press landmine a una mano');
+  assert.equal(L.rowText(row(a, 'C1')), '3 × 8–10 por brazo');
+  assert.ok(row(a, 'C1').how.includes('esquina'));
+  assert.equal(L.rowText(row(a, 'A1')), '4 × 4–6');
+  const b = L.buildWeights('B', ctx(2));
+  assert.equal(row(b, 'H').name, 'Rotación landmine (giro de tronco)');
+  assert.equal(L.rowText(row(L.buildWeights('C', ctx(2)), 'A1')), '4 × 3–5');
 });
 
 test('Semanas 1–3 completas; semana 4 y 8 la mitad de las series', () => {
@@ -96,7 +112,7 @@ test('Dormí menos de 6 h: la mitad de las series', () => {
 
 test('C corta y C a RIR 3 sin saltos', () => {
   const short = L.buildWeights('C', ctx(2, { variant: 'short' }));
-  assert.deepEqual(short.rows.map(r => r.id), ['A1', 'B', 'C']);
+  assert.deepEqual(short.rows.map(r => r.id), ['A1', 'B', 'D']);
   assert.ok(short.rows.every(r => r.sets === 3));
   const exc = L.buildWeights('C', ctx(2, { variant: 'exception' }));
   assert.ok(!exc.rows.some(r => r.id === 'A2'), 'sin saltos');

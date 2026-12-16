@@ -2,32 +2,30 @@
 
 Lo que decidí mientras construía la v2 sin pedir confirmación, como indica `actualizar-app-mma-v2.md`. Cada punto dice qué se eligió y por qué.
 
-## 1. Falta `plan.md`: contenido provisional
+## 1. Contenido: sale de `plan.md`
 
-`actualizar-app-mma-v2.md` pide sacar todo el contenido de `plan.md`. Ese archivo no estaba en la carpeta ni en Google Drive. Me indicaste usar `actualizar-app-mma-v2.md` como fuente principal y lo demás como referencia, así que:
+Todo el contenido (pesas A, B y C con el press landmine y la rotación landmine, pie, cuello, movilidad, cardio, comida, sueño, pruebas, fuentes y la tabla "Esta semana" del 16 al 20 dic) sale de `plan.md` y está en `data/plan.js`. Ya no hay nada marcado como provisional.
 
-- Lo que `actualizar-app-mma-v2.md` dice de forma explícita (fechas, fases, intervalos por semana, reglas de la semana, los 3 casos del planificador, etapas del pie, cuello A y B, periodos de movilidad, reglas de comida, señales de descarga) está tal cual y **no** está marcado.
-- Lo que tenía que venir de `plan.md` y no estaba en ninguna parte se completó con la v1 (`plan-app-mma3.md`) o con criterio propio. En la app aparece con la etiqueta **provisional** y en el código con `prov: true` en `data/plan.js`.
+**Privacidad:** `plan.md` tiene datos personales (nombre, peso, altura, % de grasa, horario y familia). Por eso:
+- `plan.md` está en `.gitignore` y **no se sube** al repositorio público.
+- `data/plan.js` no tiene tu nombre, tu peso ni tu altura. Los gramos de proteína, grasa y carbohidratos se calculan con el peso que registres en la app, que solo vive en tu teléfono.
+- La alternativa de manoplas dice "con alguien que solo sostenga las manoplas", sin nombrar a nadie.
 
-Para cambiarlo cuando tengas `plan.md`: edita solo `data/plan.js`, quita `prov: true` de lo que corrijas, sube la versión en `sw.js` y publica.
+Decisiones propias donde el plan no decide:
 
-Contenido provisional:
-
-| Parte | De dónde salió |
+| Tema | Decisión |
 | --- | --- |
-| Ejercicios, series, reps y descansos de las pesas A, B y C | Reconstruidos con la estructura de la v1 y lo que la especificación nombra (búlgara, flexiones explosivas, saltos, zancada, gemelos, peso muerto como principal de C, etc.). |
-| Calentamiento de pesas | v1. |
-| Textos de reemplazo del pie por etapa (flexiones, saltos, búlgara, zancada, gemelos, carrera) | Deducidos de "la etapa ajusta flexiones, saltos, búlgara, zancada, gemelos y carrera/cuerda". |
-| Las 3 preguntas de la prueba de 5 minutos del pie | Propias: cada "no" deja la etapa 1, 2 o 3; tres "sí" llevan a la 4. |
-| Escalera de patadas (4 pasos) y señales del pie para ir al médico | Propias, conservadoras. |
-| Ejercicios del cuello en las etapas A y B | Isométricos suaves en A y con banda en B, con reglas de seguridad. |
-| Ejercicios de las rutinas de movilidad (base, activa, antes y después de clase, pie, cuello) y sus "¿Cómo se hace?" | v1 y propias. La progresión por periodos (30 → 45 → 60 s en la base; 1 → 2 → 3 rondas en la activa) sí sale de la especificación. |
-| Aeróbico fácil y tabla de zonas | Propias (Z2, 30–40 min). |
-| Día tipo de comida, complementos y notas | Propias. Las reglas de ajuste (±150 kcal) y los rangos de macros sí salen de la especificación. |
-| Pruebas de cardio y movilidad (qué medir) | Propias: misma prueba de cardio en cada fecha; pared, sentadilla y alcance para movilidad. |
-| Señales generales para ir al médico | Propias. |
-| Fuentes | Las 14 de la v1. |
-| Tabla "Esta semana" del 16 al 20 de diciembre | No se pudo reproducir; la app muestra un aviso y usa la semana generada. |
+| Prueba del pie, si fallas solo el paso 2 (elevaciones de talón) | Etapa 1, porque las elevaciones a una pierna son el requisito para estar en la etapa 2. |
+| Cuántas sesiones buenas para subir de etapa | 1 → 2: 3 sesiones con dolor de 3/10 o menos; 2 → 3: 2 sesiones (el plan dice "2 días seguidos"); 3 → 4: 3 sesiones con dolor de 2/10 o menos y sin amanecer peor. La app solo sugiere; tú confirmas. |
+| Flexiones en la reentrada | El 17 dic el plan pide flexiones normales; se aplica a toda la reentrada (16–27 dic), por prudencia. |
+| Regla 2 (C no antes de sparring o clase de ritmo alto) | La app no sabe qué clase será dura, así que no pone la C completa el día antes de ninguna clase. |
+| Intervalos en etapa 3 del pie | Cuerda o golpes al saco, porque la etapa 3 no permite intervalos de carrera. |
+| Semana 11 | Intervalos libres: la app los muestra como opcionales (3 × 4 min suaves). |
+| Descarga adelantada (botón de Recuperación) | Mitad de series con la misma carga, un intervalo menos y calorías a mantenimiento, como dice el plan. Las descargas fijas (semanas 4 y 8) usan 3 × 4 min. |
+| Ajuste de calorías | +150 kcal si el promedio baja más de 0,5 kg dos semanas seguidas; −150 kcal si no se mueve en 2 semanas o sube más de 0,2 kg en 2 semanas, contando solo desde la semana del 28 dic. Si la fuerza baja 2 sesiones seguidas (carga × reps estimada), la app sugiere +150 kcal. Nada se aplica solo. |
+| Isométricos en 4 direcciones (cuello, etapa B) | El temporizador los recorre de frente, de nuca, izquierda y derecha. El puente parcial usa 12 s (el plan dice 10–15 s). |
+| Pruebas | Test de 2 km el 16 dic y el 13 mar; movilidad el 16 dic, el 31 ene y el 13 mar. Las medidas de partida (peso, cintura, fotos) son el 17 dic, y las fotos se recuerdan cada 2 semanas desde ese día. |
+| Hora de dormir por defecto | 23:30, del horario sugerido del plan. Se cambia en Ajustes. |
 
 ## 2. Planificador semanal
 
@@ -85,4 +83,4 @@ Los 3 casos obligatorios salen exactos (hay tests). Para llegar a ellos tuve que
 - Todo acceso a localStorage va en try/catch; si el navegador lo bloquea, la app avisa que no puede guardar.
 - La v1 se guardó en `v1/` como referencia y no se publica como parte de la app (no está enlazada).
 - El servidor local escucha solo en este equipo por defecto; `--lan` lo abre a tu red.
-- Los archivos `plan-app-mma*.md` y `actualizar-app-mma-v2.md` quedan en el repositorio porque son la especificación. No contienen datos personales.
+- Los archivos `plan-app-mma*.md` y `actualizar-app-mma-v2.md` quedan en el repositorio porque son la especificación de la app y no tienen datos personales. `plan.md` no se sube.

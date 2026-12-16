@@ -73,4 +73,6 @@ tools/serve.js        servidor local
 v1/                   la app anterior (un solo archivo), como referencia
 ```
 
-Las decisiones tomadas y el contenido provisional están en [DECISIONES.md](DECISIONES.md).
+El contenido sale de tu `plan.md`, que **no se sube** al repositorio porque tiene datos personales (está en `.gitignore`). Si cambias el plan, edita `data/plan.js`.
+
+Las decisiones tomadas están en [DECISIONES.md](DECISIONES.md).

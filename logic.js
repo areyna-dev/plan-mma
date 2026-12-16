@@ -52,6 +52,15 @@
     return iso <= A.to ? 'A' : 'B';
   }
 
+  /* Texto de esfuerzo de la etapa A (mitad las 2 primeras semanas, luego 70–80%). */
+  function neckEffort(iso) {
+    const st = neckStage(iso);
+    const ef = st && PLAN.neck.stages[st].effort;
+    if (!ef) return null;
+    const hit = ef.find(e => !e.until || iso <= e.until);
+    return hit ? hit.text : null;
+  }
+
   function mobilityPeriod(iso) {
     const p = PLAN.mobility.periods;
     if (iso <= p[0].to) return 1;
@@ -63,23 +72,27 @@
   function intervalPlan(o) {
     const week = o.week, foot = o.foot || PLAN.foot.defaultStage;
     if (o.lowSleep) return { none: true, reason: 'Dormiste menos de 6 h: hoy sin intervalos.' };
-    const iv = o.deload ? PLAN.intervals.deload : PLAN.intervals[week];
-    if (!iv) return { none: true, reason: 'Sin intervalos esta semana.' };
-    if (iv.minFoot && foot < iv.minFoot) return { none: true, reason: 'En la reentrada los intervalos solo van en etapa del pie 3 o 4.' };
+    const base = PLAN.intervals[week];
+    if (!base) return { none: true, reason: 'Sin intervalos esta semana.' };
+    if (base.minFoot && foot < base.minFoot) return { none: true, reason: 'En la reentrada los intervalos solo van en etapa del pie 3 o 4.' };
+    /* Descarga adelantada (botón de Recuperación): un intervalo menos. */
+    const n = o.deload ? Math.max(2, base.n - 1) : base.n;
     const s = PLAN.intervalShape;
-    const modality = iv.bag && !o.deload ? PLAN.cardio.bagRounds : PLAN.cardio.modalityByFoot[foot];
-    return { none: false, n: iv.n, min: iv.min, warm: s.warm, rec: s.rec, cool: s.cool, modality, bag: !!iv.bag && !o.deload,
-      total: s.warm + iv.n * iv.min + (iv.n - 1) * s.rec + s.cool };
+    const bag = !!base.bag && !o.deload;
+    const modality = bag ? PLAN.cardio.bagRounds : PLAN.cardio.modalityByFoot[foot];
+    return { none: false, n, min: base.min, warm: s.warm, rec: s.rec, cool: s.cool, modality, bag, free: !!base.free,
+      total: s.warm + n * base.min + (n - 1) * s.rec + s.cool };
   }
 
   function intervalSteps(p) {
     if (!p || p.none) return [];
-    const out = [{ kind: 'easy', label: 'Calentamiento', detail: 'Ritmo fácil, sube poco a poco.', seconds: p.warm * 60 }];
+    const C = PLAN.cardio;
+    const out = [{ kind: 'easy', label: 'Calentamiento', detail: C.warmDetail, seconds: p.warm * 60 }];
     for (let i = 1; i <= p.n; i++) {
       out.push({ kind: 'work', label: `Bloque ${i} de ${p.n}`, detail: p.modality, seconds: p.min * 60 });
-      if (i < p.n) out.push({ kind: 'rest', label: 'Recuperación', detail: `Siguiente: bloque ${i + 1} de ${p.n}`, seconds: p.rec * 60 });
+      if (i < p.n) out.push({ kind: 'rest', label: 'Recuperación activa', detail: `Siguiente: bloque ${i + 1} de ${p.n}`, seconds: p.rec * 60 });
     }
-    out.push({ kind: 'easy', label: 'Vuelta a la calma', detail: 'Muy suave, respira.', seconds: p.cool * 60 });
+    out.push({ kind: 'easy', label: 'Vuelta a la calma', detail: C.coolDetail, seconds: p.cool * 60 });
     return out;
   }
 
@@ -101,18 +114,19 @@
     return { sets, reps, rir };
   }
 
-  /* La etapa del pie cambia flexiones, saltos, búlgara, zancada y gemelos. */
-  function applyFoot(row, stage) {
-    const st = PLAN.foot.stages[stage] || PLAN.foot.stages[PLAN.foot.defaultStage];
+  /* La etapa del pie cambia flexiones, saltos, búlgara, zancada y gemelos (tabla del plan). */
+  function applyFoot(row, stage, noPlyo) {
+    const sw = PLAN.foot.swaps[stage] || {};
     const r = Object.assign({}, row);
-    if (r.kind === 'jump') {
-      if (stage <= 2) return null;
-      if (st.jump) { r.name = st.jump; r.footChanged = true; }
-    } else if (r.kind && st[r.kind]) {
-      r.name = st[r.kind]; r.footChanged = true;
-      if (r.kind === 'pushup') r.explosive = false;
-      if (r.kind === 'calf' && st.calfReps) r.reps = st.calfReps;
-    }
+    if (!r.kind) return r;
+    let name = sw[r.kind], note = sw[r.kind + 'Note'];
+    if (!name && r.kind === 'pushup' && noPlyo) { name = PLAN.foot.swaps[1].pushup; note = PLAN.foot.swaps[1].pushupNote; }
+    if (!name) return r;
+    r.name = name; r.footChanged = true;
+    if (note !== undefined) r.note = note;
+    if (sw[r.kind + 'Reps']) r.reps = sw[r.kind + 'Reps'];
+    if (sw[r.kind + 'Suffix'] !== undefined) r.suffix = sw[r.kind + 'Suffix'];
+    if (r.kind === 'pushup') r.explosive = false;
     return r;
   }
 
@@ -123,14 +137,8 @@
     const notes = [];
     let rows = def.rows.slice();
     if (c.variant === 'short') rows = rows.filter(r => r.short);
-    const removed = [];
-    rows = rows.map(r => {
-      if (c.variant === 'exception' && r.kind === 'jump') { removed.push(r.name); return null; }
-      const f = applyFoot(r, c.foot);
-      if (!f) removed.push(r.name);
-      return f;
-    }).filter(Boolean);
-    if (removed.length && c.variant !== 'exception') notes.push(PLAN.foot.noJump);
+    rows = rows.filter(r => !(c.variant === 'exception' && r.kind === 'jump'))
+      .map(r => applyFoot(r, c.foot, !!c.phase.noPlyo));
     const pairs = c.phase.pairs && !c.deload && rows.some(r => r.explosive);
     const out = rows.map(r => {
       const p = prescribe(r, c);
@@ -138,14 +146,14 @@
       if (r.note) n.push(r.note);
       if (pairs && (r.main || r.explosive)) n.push(PLAN.pairNote);
       return { id: r.id, name: r.name, sets: p.sets, reps: p.reps, suffix: r.suffix || '', rest: r.rest, restSec: r.restSec,
-        rir: r.main ? p.rir : null, notes: n, main: !!r.main, lift: r.lift || null, footChanged: !!r.footChanged, upper: !!r.upper };
+        rir: r.main ? p.rir : null, notes: n, main: !!r.main, lift: r.lift || null, footChanged: !!r.footChanged, upper: !!r.upper, how: r.how || null };
     });
     let title = `${def.title}`;
     if (c.variant === 'short') { title = 'C corta'; notes.unshift(PLAN.cShort); }
     if (c.variant === 'exception') { notes.unshift(PLAN.cException); }
     const ns = c.date ? neckStage(c.date) : null;
-    return { code, title, sub: def.sub, warmup: def.warmup, rows: out, rir: c.variant === 'exception' ? 'RIR 3' : (c.deload ? 'misma carga' : c.phase.rir),
-      notes, neck: ns ? { stage: ns, def: PLAN.neck.stages[ns] } : null, prov: !!def.prov };
+    return { code, title, sub: def.sub, warmup: PLAN.warmup, rows: out, rir: c.variant === 'exception' ? 'RIR 3' : (c.deload ? 'misma carga' : c.phase.rir),
+      notes, neck: ns ? { stage: ns, def: PLAN.neck.stages[ns], effort: neckEffort(c.date) } : null };
   }
 
   const rowText = r => `${r.sets} × ${r.reps}${r.suffix ? ' ' + r.suffix : ''}`;
@@ -402,29 +410,29 @@
     return qs[qs.length - 1].yes;
   }
 
-  /* log: [{date, pain, morning, stage}] en orden. Sugiere subir tras 3 sesiones buenas seguidas en la etapa actual. */
+  /* log: [{date, pain, morning, stage}] en orden. Cada etapa define cuántas sesiones buenas hacen falta para subir. */
   function footSuggestion(log, stage) {
     const own = (log || []).filter(e => e.stage === stage);
     const last = own[own.length - 1];
     if (!last) return null;
     if (last.pain > 3 || last.morning === 'peor') return stage > 1 ? { dir: -1, text: `Empeoró: baja a la etapa ${stage - 1}.` } : { dir: 0, text: 'Empeoró: mantén la etapa 1 y revisa las señales para ir al médico.' };
+    if (stage >= 4) return { dir: 0, text: 'Estás en la etapa más alta.' };
+    const up = PLAN.foot.stages[stage].up;
     let good = 0;
     for (let i = own.length - 1; i >= 0; i--) {
-      if (own[i].pain <= 3 && own[i].morning !== 'peor') good++; else break;
+      if (own[i].pain <= up.maxPain && own[i].morning !== 'peor') good++; else break;
     }
-    if (good >= 3 && stage < 4) return { dir: 1, text: `${good} sesiones con dolor de 3/10 o menos y sin amanecer peor: puedes subir a la etapa ${stage + 1}.` };
-    if (stage < 4) return { dir: 0, text: `Sesiones buenas seguidas en esta etapa: ${good} de 3.` };
-    return { dir: 0, text: 'Estás en la etapa más alta.' };
+    if (good >= up.sessions) return { dir: 1, text: `${good} sesiones con dolor de ${up.maxPain}/10 o menos y sin amanecer peor: puedes subir a la etapa ${stage + 1}.` };
+    return { dir: 0, text: `Sesiones buenas seguidas en esta etapa (dolor de ${up.maxPain}/10 o menos): ${good} de ${up.sessions}.` };
   }
 
   /* ================= Movilidad ================= */
   function routineDose(item, routine, period) {
-    const pr = routine.progress || {};
-    const sets = pr.rounds ? pr.rounds[period - 1] * item.sets : item.sets;
-    const seconds = item.hold ? (pr.seconds ? pr.seconds[period - 1] : 45) : item.seconds;
+    const sets = item.sets;
     const side = item.sides ? ' por lado' : '';
-    if (seconds) return { sets, seconds, text: `${sets} × ${seconds} s${side}` };
-    return { sets, reps: item.reps, text: `${sets} × ${item.reps}${side}` };
+    const note = (item.byPeriod && item.byPeriod[period]) || null;
+    if (item.seconds) return { sets, seconds: item.seconds, note, text: `${sets} × ${item.seconds} s${side}` };
+    return { sets, reps: item.reps, note, text: `${sets} × ${item.reps}${side}` };
   }
 
   function routineSteps(routineId, period, half) {
@@ -437,7 +445,7 @@
       for (let s = 1; s <= sets; s++) {
         for (const side of (it.sides ? ['lado izquierdo', 'lado derecho'] : [null])) {
           const label = `${it.name}${side ? ', ' + side : ''}`;
-          const detail = `Serie ${s} de ${sets}${dose.reps ? `: ${dose.reps} repeticiones` : ''}`;
+          const detail = `Serie ${s} de ${sets}${dose.reps ? `: ${dose.reps} repeticiones` : ''}${dose.note ? `. ${dose.note}` : ''}`;
           out.push(dose.seconds ? { kind: 'hold', label, detail, seconds: dose.seconds, how: it.how }
             : { kind: 'reps', label, detail, reps: dose.reps, how: it.how });
         }
@@ -451,11 +459,12 @@
     if (!st) return [];
     const out = [];
     st.rows.forEach(r => {
+      const parts = r.dirs || (r.sides ? ['lado izquierdo', 'lado derecho'] : [null]);
       for (let s = 1; s <= r.sets; s++) {
-        for (const side of (r.sides ? ['lado izquierdo', 'lado derecho'] : [null])) {
+        for (const side of parts) {
           const label = `${r.name}${side ? ', ' + side : ''}`;
-          out.push(r.seconds ? { kind: 'hold', label, detail: `Serie ${s} de ${r.sets}`, seconds: r.seconds }
-            : { kind: 'reps', label, detail: `Serie ${s} de ${r.sets}: ${r.reps} repeticiones`, reps: r.reps });
+          out.push(r.seconds ? { kind: 'hold', label, detail: `Serie ${s} de ${r.sets}`, seconds: r.seconds, how: r.how }
+            : { kind: 'reps', label, detail: `Serie ${s} de ${r.sets}: ${r.reps} repeticiones`, reps: r.reps, how: r.how });
         }
       }
     });
@@ -491,21 +500,35 @@
   }
 
   /* Reglas de ajuste con el promedio semanal de peso. */
+  /* avgs: promedios semanales [{monday, avg}]. Reglas del plan:
+     - pierdes más de 0,5 kg por semana 2 semanas seguidas: +150;
+     - el promedio no se mueve en 2 semanas (desde el 30 dic) o sube más de 0,2 kg en 2 semanas: −150. */
   function kcalAdjustment(avgs, maintWeek) {
     const R = PLAN.food.rules.items;
+    const r1 = x => Math.round(x * 10) / 10;
     if (maintWeek) return { delta: 0, text: 'Semana a mantenimiento: no se ajusta.' };
     if (!avgs || avgs.length < 2) return { delta: 0, text: 'Hacen falta 2 semanas de peso para ajustar.' };
-    const a = avgs[avgs.length - 1].avg, b = avgs[avgs.length - 2].avg;
-    const d1 = Math.round((a - b) * 10) / 10;
-    if (d1 < -0.5) return { delta: R[0].delta, text: R[0].text, change: d1 };
-    if (d1 > -0.1) {
-      if (avgs.length >= 3) {
-        const d0 = Math.round((b - avgs[avgs.length - 3].avg) * 10) / 10;
-        if (d0 > -0.1) return { delta: R[1].delta, text: R[1].text, change: d1 };
-      }
-      return { delta: 0, text: 'El peso no bajó esta semana. Si la próxima tampoco, toca bajar 150 kcal.', change: d1 };
+    const n = avgs.length;
+    const d1 = r1(avgs[n - 1].avg - avgs[n - 2].avg);
+    const d0 = n >= 3 ? r1(avgs[n - 2].avg - avgs[n - 3].avg) : null;
+    if (d1 < -0.5 && d0 !== null && d0 < -0.5) return { delta: R[0].delta, text: R[0].text, change: d1 };
+    if (d1 < -0.5) return { delta: 0, text: 'Bajaste más de 0,5 kg esta semana. Si se repite la próxima, sube 150 kcal.', change: d1 };
+    if (d0 !== null && avgs[n - 3].monday >= mondayOf(PLAN.food.countFrom)) {
+      const two = r1(avgs[n - 1].avg - avgs[n - 3].avg);
+      if (two > 0.2 || (d1 > -0.1 && d0 > -0.1)) return { delta: R[1].delta, text: R[1].text, change: d1 };
     }
-    return { delta: 0, text: R[2].text, change: d1 };
+    if (d1 > -0.1) return { delta: 0, text: 'El promedio no bajó esta semana. Si tampoco baja la próxima, toca bajar 150 kcal.', change: d1 };
+    return { delta: 0, text: 'Vas al ritmo del plan (−0,1 a −0,5 kg por semana): sigue igual.', change: d1 };
+  }
+
+  /* Fuerza bajando 2 sesiones seguidas en algún ejercicio (por carga × reps estimada). */
+  function strengthDrop(lifts) {
+    const e1 = e => Number(e.kg) * (1 + Number(e.reps) / 30);
+    for (const l of PLAN.lifts) {
+      const own = (lifts || []).filter(e => e.lift === l.id).slice(-3);
+      if (own.length === 3 && e1(own[1]) < e1(own[0]) && e1(own[2]) < e1(own[1])) return l.name;
+    }
+    return null;
   }
 
   /* ================= Fuerza ================= */
@@ -596,7 +619,7 @@
     intervalPlan, intervalSteps, prescribe, applyFoot, buildWeights, rowText, topOfRange,
     normClasses, scheduleWeek, dayText, checkRules, classKey,
     footStageFromAnswers, footSuggestion, routineDose, routineSteps, neckSteps,
-    foodTargets, weeklyAverages, kcalAdjustment, liftSuggestion,
+    foodTargets, weeklyAverages, kcalAdjustment, strengthDrop, liftSuggestion, neckEffort,
     defaultState, normalizeState, syncWeek
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -1,6 +1,6 @@
 /* Service worker de Mi Plan MMA.
    Cambia VERSION en cada publicación: así los iPhone ven "Hay una versión nueva, toca para actualizar". */
-const VERSION = '2.0.0';
+const VERSION = '2.1.0';
 const CACHE = `plan-mma-${VERSION}`;
 const FILES = [
   './', 'index.html', 'styles.css', 'app.js', 'logic.js', 'data/plan.js', 'manifest.webmanifest',
