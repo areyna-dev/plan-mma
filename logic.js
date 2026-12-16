@@ -438,7 +438,7 @@
         for (const side of (it.sides ? ['lado izquierdo', 'lado derecho'] : [null])) {
           const label = `${it.name}${side ? ', ' + side : ''}`;
           const detail = `Serie ${s} de ${sets}${dose.reps ? `: ${dose.reps} repeticiones` : ''}`;
-          out.push(dose.seconds ? { kind: 'work', label, detail, seconds: dose.seconds, how: it.how }
+          out.push(dose.seconds ? { kind: 'hold', label, detail, seconds: dose.seconds, how: it.how }
             : { kind: 'reps', label, detail, reps: dose.reps, how: it.how });
         }
       }
@@ -454,7 +454,7 @@
       for (let s = 1; s <= r.sets; s++) {
         for (const side of (r.sides ? ['lado izquierdo', 'lado derecho'] : [null])) {
           const label = `${r.name}${side ? ', ' + side : ''}`;
-          out.push(r.seconds ? { kind: 'work', label, detail: `Serie ${s} de ${r.sets}`, seconds: r.seconds }
+          out.push(r.seconds ? { kind: 'hold', label, detail: `Serie ${s} de ${r.sets}`, seconds: r.seconds }
             : { kind: 'reps', label, detail: `Serie ${s} de ${r.sets}: ${r.reps} repeticiones`, reps: r.reps });
         }
       }
@@ -526,7 +526,7 @@
       weekKey: null,
       classes: { morning: PLAN.classes.defaults.morning.slice(), night: PLAN.classes.defaults.night.slice() },
       defaultClasses: { morning: PLAN.classes.defaults.morning.slice(), night: PLAN.classes.defaults.night.slice() },
-      manualWeek: null, chosen: null, deloadWeek: null,
+      manualWeek: null, chosen: null, deloadWeek: null, shift: 0,
       foot: PLAN.foot.defaultStage, footLog: [], kicks: {},
       maintenance: PLAN.food.maintenance, bedtime: PLAN.sleep.bedtimeDefault,
       checks: {}, lowSleep: {},
@@ -549,6 +549,7 @@
     s.manualWeek = r.manualWeek !== null && r.manualWeek !== undefined && Number.isInteger(mw) && mw >= 0 && mw <= 11 ? mw : null;
     s.chosen = obj(r.chosen) && typeof r.chosen.key === 'string' && typeof r.chosen.classKey === 'string' ? { key: r.chosen.key, classKey: r.chosen.classKey } : null;
     s.deloadWeek = isValidISO(r.deloadWeek) ? r.deloadWeek : null;
+    s.shift = Number.isInteger(r.shift) && Math.abs(r.shift) < 3650 ? r.shift : 0;
     s.foot = [1, 2, 3, 4].includes(r.foot) ? r.foot : PLAN.foot.defaultStage;
     s.footLog = Array.isArray(r.footLog) ? r.footLog.filter(e => obj(e) && isValidISO(e.date) && num(e.pain) !== null)
       .map(e => ({ date: e.date, pain: Math.min(10, Math.max(0, num(e.pain))), morning: ['mejor', 'igual', 'peor'].includes(e.morning) ? e.morning : 'igual', stage: [1, 2, 3, 4].includes(e.stage) ? e.stage : s.foot })) : [];

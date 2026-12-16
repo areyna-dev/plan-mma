@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mi Plan MMA</title>
+  <meta name="description" content="Plan de recomposición y cardio para MMA: pesas, intervalos, pie, cuello, movilidad y comida. Funciona sin internet.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#EDF0F3">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101A26">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Plan MMA">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#view">Saltar al contenido</a>
+  <div class="app">
+    <nav class="side" aria-label="Secciones">
+      <p class="brand">Mi Plan MMA</p>
+      <ul id="side-list"></ul>
+    </nav>
+    <main id="view" tabindex="-1"></main>
+  </div>
+
+  <nav class="tabbar" id="tabbar" aria-label="Secciones principales"></nav>
+
+  <section id="timer" class="timer" aria-label="Temporizador" hidden></section>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript><p class="noscript">Esta app necesita JavaScript.</p></noscript>
+  <script src="data/plan.js"></script>
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
